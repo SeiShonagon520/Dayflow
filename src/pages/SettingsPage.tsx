@@ -580,13 +580,13 @@ export function SettingsPage({
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <div
-        className="df-toolbar"
+        className="df-toolbar df-workspace-toolbar"
         data-stacked={phone ? "true" : "false"}
       >
         <div className="df-toolbar-row">
           <h2 className="df-page-title">设置</h2>
           <div className="df-toolbar-spacer" />
-          {!phone && s && (
+          {s && (
             <nav className="df-settings-nav" aria-label="设置分组快速跳转">
               {quickNav.map((item) => (
                 <button
