@@ -13,12 +13,13 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
 import { LineIcon } from "@/components/LineIcon";
-import { useSurfaceEnter } from "@/lib/motion";
+import { isReducedMotionActive, useSurfaceEnter } from "@/lib/motion";
 
 // ── Button ────────────────────────────────────────────────
 
@@ -189,6 +190,7 @@ export function SegmentedControl<T extends string | number>({
   label,
   roleMode = "tablist",
   compact = false,
+  appearance = "pill",
 }: {
   options: { value: T; label: string }[];
   value: T;
@@ -196,10 +198,32 @@ export function SegmentedControl<T extends string | number>({
   label: string;
   roleMode?: "tablist" | "radiogroup";
   compact?: boolean;
+  appearance?: "pill" | "leaf";
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIndex = Math.max(0, options.findIndex((o) => o.value === value));
   const itemRole = roleMode === "tablist" ? "tab" : "radio";
+  const leaf = useRef<HTMLSpanElement>(null);
+  const previousIndex = useRef(activeIndex);
+
+  // The translating thumb can retarget independently of the fold on its face.
+  useLayoutEffect(() => {
+    const previous = previousIndex.current;
+    previousIndex.current = activeIndex;
+    const face = leaf.current;
+    if (!face || previous === activeIndex || isReducedMotionActive()) return;
+    const turn = activeIndex > previous ? -70 : 70;
+    const tokens = getComputedStyle(face);
+    const animation = face.animate?.([
+      { transform: "rotateY(0deg)", opacity: 1 },
+      { transform: `rotateY(${turn}deg) scaleY(1.09)`, opacity: 0.66, offset: 0.45 },
+      { transform: "rotateY(0deg)", opacity: 1 },
+    ], {
+      duration: Number.parseFloat(tokens.getPropertyValue("--dur-spatial")),
+      easing: tokens.getPropertyValue("--ease-out").trim(),
+    });
+    return () => animation?.cancel();
+  }, [activeIndex]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const dir =
@@ -219,6 +243,7 @@ export function SegmentedControl<T extends string | number>({
       aria-label={label}
       onKeyDown={onKeyDown}
       className={`df-segmented${compact ? " is-compact" : ""}`}
+      data-appearance={appearance}
       style={
         {
           "--seg-count": options.length,
@@ -226,7 +251,9 @@ export function SegmentedControl<T extends string | number>({
         } as CSSProperties
       }
     >
-      <span aria-hidden className="df-segmented-thumb" />
+      <span aria-hidden className="df-segmented-thumb">
+        {appearance === "leaf" && <span className="df-segmented-leaf" ref={leaf} />}
+      </span>
       {options.map((o, i) => {
         const active = o.value === value;
         return (
@@ -499,13 +526,24 @@ export function NumberStepper({
 }) {
   const numeric = Number(value);
   const valid = Number.isFinite(numeric);
+  const [roll, setRoll] = useState<{ from: string; to: string } | null>(null);
+  const display = String(value);
+  const moving = roll?.to === display ? roll : null;
   const canDec = !disabled && (!valid || numeric > min);
   const canInc = !disabled && (!valid || numeric < max);
+
+  const commit = (next: number) => {
+    const to = String(next);
+    setRoll(/^\d+$/.test(display) && /^\d+$/.test(to) && display !== to && !isReducedMotionActive()
+      ? { from: display, to }
+      : null);
+    onChange(to);
+  };
 
   const nudge = (delta: number) => {
     const base = valid ? numeric : min;
     const next = Math.max(min, Math.min(max, base + delta));
-    onChange(String(next));
+    commit(next);
   };
 
   return (
@@ -520,19 +558,37 @@ export function NumberStepper({
         >
           <LineIcon name="minus" size={14} />
         </button>
-        <input
-          id={id}
-          type="number"
-          inputMode="numeric"
-          aria-label={ariaLabel}
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-          className="df-stepper-input u-tabular"
-        />
+        <span className="df-stepper-value">
+          <input
+            id={id}
+            type="number"
+            inputMode="numeric"
+            aria-label={ariaLabel}
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            disabled={disabled}
+            onFocus={() => setRoll(null)}
+            onChange={(event) => { setRoll(null); onChange(event.target.value); }}
+            className="df-stepper-input u-tabular"
+            data-rolling={!!moving || undefined}
+          />
+          {moving && (
+            <span aria-hidden className="df-stepper-reels" data-rising={numeric > Number(moving.from)}
+              onAnimationEnd={(event) => { if (event.animationName === "df-reel-in") setRoll(null); }}
+              key={`${moving.from}:${moving.to}`}>
+              {Array.from(display, (digit, index) => {
+                const old = moving.from.padStart(display.length).slice(-display.length)[index];
+                return old === digit ? <span key={index}>{digit}</span> : (
+                  <span className="df-stepper-reel" key={index}>
+                    <span>{old}</span><span>{digit}</span>
+                  </span>
+                );
+              })}
+            </span>
+          )}
+        </span>
         {unit && <span className="df-stepper-unit" aria-hidden="true">{unit}</span>}
         <button
           type="button"
@@ -555,7 +611,7 @@ export function NumberStepper({
                 disabled={disabled}
                 aria-pressed={active}
                 className="df-stepper-preset u-tabular"
-                onClick={() => onChange(String(preset))}
+                onClick={() => commit(preset)}
               >
                 {preset}{unit ?? ""}
               </button>

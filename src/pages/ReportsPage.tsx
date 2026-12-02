@@ -18,7 +18,6 @@ import { LineIcon } from "@/components/LineIcon";
 import { useLatest } from "@/lib/useLatest";
 import { LoadingHandoff } from "@/components/LoadingHandoff";
 import { useIsPhone } from "@/lib/useMediaQuery";
-import { TimelineSignature } from "@/components/TimelineSignature";
 
 export function ReportsPage({
   initialDate, active, onOpenTimeline, onSetupModel,
@@ -189,20 +188,24 @@ export function ReportsPage({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <div className="df-toolbar" data-stacked={phone ? "true" : "false"}>
+      <div className="df-toolbar df-workspace-toolbar" data-stacked={phone ? "true" : "false"}>
         <div className="df-toolbar-row">
-          <TimelineSignature />
           <h2 className="df-page-title">日报</h2>
           <div className="df-toolbar-spacer" />
           {content && <>
-            <Button size="sm" onClick={copy}>
-              <IconSwap
-                active={copied}
-                size={14}
-                first={<LineIcon name="copy" size={14} />}
-                second={<LineIcon name="check" size={14} />}
-              />
-              <span className="df-copy-label">{copied ? "已复制" : "复制日报"}</span>
+            <Button size="sm" onClick={copy} aria-label={copied ? "已复制" : "复制日报"}>
+              <span className="df-copy-feedback" data-copied={copied || undefined} aria-hidden>
+                <IconSwap
+                  active={copied}
+                  size={14}
+                  first={<LineIcon name="copy" size={14} />}
+                  second={<LineIcon name="check" size={14} />}
+                />
+                <span className="df-copy-label">
+                  <span>复制日报</span>
+                  <span>已复制</span>
+                </span>
+              </span>
             </Button>
             <span className="u-sr-only" role="status">{copied ? "已复制日报" : ""}</span>
             <Button size="sm" onClick={exportMd} loading={exporting}>保存文件</Button>
@@ -248,7 +251,7 @@ export function ReportsPage({
               <div className="df-report-stage">
                 <article className="df-report-sheet">
                   <header className="df-report-doc-head">
-                    <p className="df-report-weekday">{fullDate(selected)}</p>
+                    <time className="df-report-dateline" dateTime={selected}>{fullDate(selected)}</time>
                     <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
                       <Badge tone="neutral">本机总结</Badge>
                       {current?.supplement && (

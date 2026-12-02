@@ -1,47 +1,54 @@
 /*
  * Dayflow 设计令牌（唯一数据源）
  *
- * 暖纸、墨色与陶土强调色。交互、记录状态和活动分类各用独立的颜色。
+ * 纸白工作区与墨色绘图区。界面操作、记录状态和活动分类各用独立的颜色。
  */
 
 :root {
   color-scheme: light;
   /* ── 画布与表面（三层明度阶梯） ──────────────────────────── */
-  --bg-inset: #f0ebe2;
-  --bg-canvas: #faf8f3;
-  --bg-surface: #fffcf6;
-  --bg-raised: #fffdf8;
-  --bg-sunken: #f1ece3;
-  --bg-hover: #f3ede3;
-  --bg-active: #e9dfd2;
+  --bg-inset: #eeeef3;
+  --bg-canvas: #f6f6f2;
+  --bg-surface: #fdfdf9;
+  --bg-raised: #ffffff;
+  --bg-sunken: #eeedf2;
+  --bg-hover: #eeecf7;
+  --bg-active: #e4e0f5;
 
-  --bg-sidebar: #f0ebe2;
-  --bg-sidebar-hover: #e8e0d4;
+  --bg-sidebar: #eeeef3;
+  --bg-sidebar-hover: #e7e4f1;
 
   /* ── 外壳几何 ──────────────────────────────────────────── */
-  --sidebar-width: 192px;
+  --sidebar-width: 184px;
   --rail-width: 56px;
   --toolbar-height: 54px;
 
   /* ── 描边 ─────────────────────────────────────────────── */
-  --border-subtle: #e7dfd3;
-  --border-default: #dbd0c1;
-  --border-strong: #c2b3a1;
+  --border-subtle: #e1e0e7;
+  --border-default: #d5d2df;
+  --border-strong: #aaa5bb;
 
   /* ── 文字 ─────────────────────────────────────────────── */
-  --text-primary: #26211c;
-  --text-secondary: #51483e;
-  --text-tertiary: #695d50;
-  --text-placeholder: #76695c;
-  --text-on-accent: #fffaf5;
+  --text-primary: #202031;
+  --text-secondary: #45435a;
+  --text-tertiary: #5f5b72;
+  --text-placeholder: #6c667d;
+  --text-on-accent: #ffffff;
 
-  /* ── 陶土强调色 ───────────────────────────────────────── */
-  --accent: #a0442e;
-  --accent-hover: #863722;
-  --accent-text: #8c3824;
-  --accent-subtle: #f4e1d6;
-  --accent-ring: rgb(160 68 46 / 0.27);
-  --timeline-track: #d9cbb9;
+  --accent: #503bd0;
+  --accent-hover: #4130b6;
+  --accent-text: #4935bd;
+  --accent-subtle: #e9e5fc;
+  --accent-ring: rgb(80 59 208 / 0.27);
+  --timeline-track: #d9d2ed;
+
+  /* 绘图区在两种主题中共享同一组对比色。 */
+  --plot-canvas: #181818;
+  --plot-border: #3c3944;
+  --plot-track: #313131;
+  --plot-text: #f6f4fb;
+  --plot-muted: #b9b4c5;
+  --plot-highlight: #d1fa88;
 
   /* ── 语义色（全项 ≥ 5.1:1） ────────────────────────────── */
   --success: #127147;        /* 5.73:1 */
@@ -137,7 +144,7 @@
   --z-tooltip: 250;
   --z-modal: 300;
 
-  --scrim: rgb(38 26 16 / 0.34);
+  --scrim: rgb(27 23 47 / 0.34);
 }
 
 /* ── 深色 ───────────────────────────────────────────────── */
@@ -154,22 +161,22 @@
   --bg-sidebar: #181818;
   --bg-sidebar-hover: #272727;
 
-  --border-subtle: #37322d;
-  --border-default: #484039;
-  --border-strong: #64584d;
+  --border-subtle: #36333e;
+  --border-default: #464151;
+  --border-strong: #6c637c;
 
-  --text-primary: #f2eae1;
-  --text-secondary: #d2c4b7;
-  --text-tertiary: #b0a293;
-  --text-placeholder: #a49789;
-  --text-on-accent: #211610;
+  --text-primary: #f1eef8;
+  --text-secondary: #d5cfe1;
+  --text-tertiary: #b4abc3;
+  --text-placeholder: #a89fb7;
+  --text-on-accent: #201832;
 
-  --accent: #e49675;
-  --accent-hover: #f0a88a;
-  --accent-text: #f0a989;
-  --accent-subtle: #3b2c25;
-  --accent-ring: rgb(240 169 137 / 0.4);
-  --timeline-track: #4d4137;
+  --accent: #c3b4ff;
+  --accent-hover: #d7cbff;
+  --accent-text: #d1c4ff;
+  --accent-subtle: #342b4d;
+  --accent-ring: rgb(195 180 255 / 0.4);
+  --timeline-track: #4b435a;
 
   --success: #4ade9a;        /* 8.99:1 */
   --success-bg: #0f2920;

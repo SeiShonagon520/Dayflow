@@ -72,6 +72,8 @@ export function StatsPage({ active = true }: { active?: boolean }) {
 
   const m = data?.metrics;
   const todayHours = m ? (m.todayMinutes ?? m.todayHours * 60) / 60 : 0;
+  const goal = data?.dailyGoal || 8;
+  const progress = Math.min(1, Math.max(0, todayHours / goal));
 
   return (
     <div style={{ overflowY: "auto", height: "100%" }}>
@@ -80,7 +82,7 @@ export function StatsPage({ active = true }: { active?: boolean }) {
           窄屏换行：标题、日期范围、周期切换三件事挤一行时，
           320px 下标题被压成「统」「计」竖排两行。 */}
       <div
-        className="df-toolbar"
+        className="df-toolbar df-workspace-toolbar"
         data-stacked={phone ? "true" : "false"}
       >
         <div className="df-toolbar-row">
@@ -133,25 +135,24 @@ export function StatsPage({ active = true }: { active?: boolean }) {
               <span className="df-goal-banner-label">今日目标</span>
               <span className="df-goal-banner-nums u-tabular">
                 {formatMinutes(m.todayMinutes ?? m.todayHours * 60)}
-                <span className="df-goal-banner-target"> / {data.dailyGoal || 8} 小时</span>
+                <span className="df-goal-banner-target"> / {goal} 小时</span>
               </span>
             </div>
-            <Badge tone={todayHours >= (data.dailyGoal || 8) ? "success" : "accent"} className="u-tabular">
-              {Math.min(100, Math.round((todayHours / (data.dailyGoal || 8)) * 100))}%
-            </Badge>
+            <span className="df-goal-banner-percent u-tabular">{Math.round(progress * 100)}%</span>
           </div>
           <div
             role="progressbar"
             aria-label="今日目标"
             aria-valuemin={0}
-            aria-valuemax={data.dailyGoal || 8}
-            aria-valuenow={Math.min(todayHours, data.dailyGoal || 8)}
+            aria-valuemax={goal}
+            aria-valuenow={progress * goal}
             className="df-goal-track"
           >
-            <div className="df-fill" style={{
-              background: todayHours >= (data.dailyGoal || 8) ? "var(--success)" : "var(--accent)",
-              transform: `scaleX(${Math.min(1, todayHours / (data.dailyGoal || 8))})`,
-            }} />
+            {Array.from({ length: 24 }, (_, index) => (
+              <span key={index} aria-hidden>
+                <i className="df-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, progress * 24 - index))})` }} />
+              </span>
+            ))}
           </div>
         </Card>
 
@@ -570,8 +571,6 @@ function Calendar({
   data: { date: string; hours: number; score: number; count: number }[];
 }) {
   const [hovered, setHovered] = useState<({ index: number } & ReturnType<typeof chartAnchor>) | null>(null);
-  const cell = 13;
-  const gap = 3;
   const weeks = Math.max(1, Math.ceil(data.length / 7));
   const maxH = Math.max(1, ...data.map((d) => d.hours));
 
@@ -599,16 +598,7 @@ function Calendar({
           color="var(--success)"
         />
       )}
-      <div
-        onScroll={() => setHovered(null)}
-        style={{
-          display: "grid",
-          gridTemplateRows: `repeat(7, ${cell}px)`,
-          gridAutoFlow: "column",
-          gap,
-          overflowX: "auto",
-        }}
-      >
+      <div className="df-calendar-grid">
         {data.map((d, idx) => {
           const alpha = opacityOf(d.hours);
           return (
@@ -620,25 +610,10 @@ function Calendar({
               onMouseEnter={(event) => setHovered({ index: idx, ...chartAnchor(event.currentTarget) })}
               onFocus={(event) => setHovered({ index: idx, ...chartAnchor(event.currentTarget) })}
               onBlur={() => setHovered(null)}
-              style={{
-                width: cell,
-                height: cell,
-                borderRadius: 3,
-                background: "var(--bg-sunken)",
-                overflow: "hidden",
-                padding: 0,
-              }}
             >
-              {alpha > 0 && (
-                <div
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    background: "var(--success)",
-                    opacity: alpha,
-                  }}
-                />
-              )}
+              <span className="df-calendar-wash" style={{ opacity: alpha * 0.24 }} aria-hidden />
+              <time dateTime={d.date} aria-hidden>{d.date.slice(-2)}</time>
+              <span className="df-calendar-meter" style={{ opacity: alpha }} aria-hidden />
             </button>
           );
         })}
@@ -884,7 +859,7 @@ function Legend({
   );
 }
 
-/** 分段控件：复用统一滑动胶囊 SegmentedControl */
+/** 统计周期复用分段控件的焦点和键盘交互。 */
 export function Segmented({
   options,
   value,
@@ -899,6 +874,7 @@ export function Segmented({
   return (
     <SegmentedControl
       roleMode="tablist"
+      appearance="leaf"
       compact
       options={options}
       value={value}

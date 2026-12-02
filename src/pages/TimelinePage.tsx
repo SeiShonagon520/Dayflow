@@ -36,6 +36,8 @@ import { useLatest } from "@/lib/useLatest";
 import { isReducedMotionActive, pendingMotion, useExit } from "@/lib/motion";
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from "@/components/Dialog";
 import { LoadingHandoff } from "@/components/LoadingHandoff";
+import { DayRhythm, periodLabel } from "@/components/DayRhythm";
+import { hourlyActivity } from "@/lib/hourlyActivity";
 
 const EMPTY_CARDS: ActivityCard[] = [];
 
@@ -61,6 +63,7 @@ export function TimelinePage({
   const [error, setError] = useState<string | null>(null);
   const [operationError, setOperationError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
+  const [periodFilter, setPeriodFilter] = useState<{ day: string; index: number } | null>(null);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const currentDate = useLatest(date);
@@ -233,6 +236,7 @@ export function TimelinePage({
   useEffect(() => {
     if (!activityFocus) return;
     setFilter(null);
+    setPeriodFilter(null);
     setQuery("");
   }, [activityFocus]);
 
@@ -243,18 +247,16 @@ export function TimelinePage({
     return m;
   }, [cards]);
 
-  const categoryMinutes = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const c of cards) {
-      const cat = c.category || "其他";
-      m.set(cat, (m.get(cat) ?? 0) + Math.max(1, c.durationMinutes));
-    }
-    return [...m.entries()].sort((a, b) => b[1] - a[1]);
-  }, [cards]);
-
+  const hours = useMemo(() => hourlyActivity(date, cards), [date, cards]);
+  const period = periodFilter?.day === date ? periodFilter.index : null;
   const visible = useMemo(() => {
     let list = cards;
     if (filter) list = list.filter((c) => (c.category || "其他") === filter);
+    if (period !== null) {
+      const first = hours[period * 2].activityIds;
+      const second = hours[period * 2 + 1].activityIds;
+      list = list.filter(({ id }) => first.has(id) || second.has(id));
+    }
     if (deferredQuery.trim()) {
       const q = deferredQuery.trim().toLowerCase();
       list = list.filter(
@@ -267,7 +269,7 @@ export function TimelinePage({
     return [...list].sort((a, b) =>
       (a.startTime ?? "").localeCompare(b.startTime ?? "")
     );
-  }, [cards, filter, deferredQuery]);
+  }, [cards, filter, deferredQuery, hours, period]);
 
   useEffect(() => {
     if (!active || !activityFocus || activityFocus.day !== date || focusedRequest.current === activityFocus) return;
@@ -474,7 +476,7 @@ export function TimelinePage({
             </span>
           )}
 
-          <Button size="sm" variant="ghost" onClick={onOpenReports}>
+          <Button size="sm" onClick={onOpenReports}>
             <LineIcon name="file" size={14} />
             <span>日报</span>
           </Button>
@@ -495,16 +497,8 @@ export function TimelinePage({
             loading={loading || loadedDate !== date}
             retainOnReload
             skeleton={
-              <div
-                style={{
-                  padding: "var(--space-5) 0",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "var(--space-4)",
-                }}
-                aria-busy="true"
-                aria-label="正在加载活动记录"
-              >
+              <div className="df-timeline-skeleton" aria-busy="true" aria-label="正在加载活动记录">
+                <div className="df-skeleton df-rhythm-placeholder" />
                 {[0, 1, 2, 3].map((i) => (
                   <div key={i} style={{ display: "flex", gap: "var(--space-4)" }}>
                     <div
@@ -535,8 +529,7 @@ export function TimelinePage({
               />
             ) : (
               <>
-                {cards.length > 0 && (
-                  <section className="df-day-summary" aria-label="当日概览">
+                <section className="df-day-summary" aria-label="当日概览">
                     <dl className="df-day-metrics">
                       <div className="df-day-metric df-day-metric-primary">
                         <dt>记录时长</dt>
@@ -546,43 +539,46 @@ export function TimelinePage({
                         <dt>活动数</dt>
                         <dd>{totals.count}</dd>
                       </div>
-                      {totals.deepMinutes > 0 && (
-                        <div className="df-day-metric">
-                          <dt>深度工作</dt>
-                          <dd>{formatMinutes(totals.deepMinutes)}</dd>
-                        </div>
-                      )}
+                      <div className="df-day-metric">
+                        <dt>深度工作</dt>
+                        <dd>{formatMinutes(totals.deepMinutes)}</dd>
+                      </div>
                       {totals.avgScore > 0 && (
                         <div className="df-day-metric">
                           <dt>专注评分</dt>
-                          <dd style={{ color: `var(${scoreVar(totals.avgScore)})` }}>
+                          <dd>
                             {totals.avgScore}% <small>{scoreLabel(totals.avgScore)}</small>
                           </dd>
                         </div>
                       )}
                     </dl>
-
-                    {categoryMinutes.length > 0 && (
-                      <div className="df-composition-bar" aria-hidden="true">
-                        {categoryMinutes.map(([cat, mins]) => (
-                          <span
-                            key={cat}
-                            className="df-composition-seg"
-                            style={{
-                              flex: mins,
-                              background: `var(${categoryVar(cat)})`,
-                              opacity: filter && filter !== cat ? 0.22 : 1,
-                            }}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                )}
+                    <DayRhythm
+                      key={date}
+                      hours={hours}
+                      filter={filter}
+                      period={period}
+                      onPeriod={(index) => setPeriodFilter(index === null ? null : { day: date, index })}
+                    />
+                </section>
 
                 {cards.length > 0 && (
                   <div className="df-activity-toolbar">
-                    <h3>活动记录</h3>
+                    <div className="df-activity-heading">
+                      <h3>活动记录 <span className="df-activity-count">{visible.length}</span></h3>
+                      {period !== null && (
+                        <button type="button" className="df-period-filter" onClick={() => setPeriodFilter(null)}
+                          onPointerUp={(event) => {
+                            // Chromium can suppress the synthetic click right after a touch scrub.
+                            if (event.pointerType !== "touch" || !event.isPrimary) return;
+                            const hit = document.elementFromPoint(event.clientX, event.clientY);
+                            if (event.currentTarget.contains(hit)) setPeriodFilter(null);
+                          }}
+                          aria-label={`清除 ${periodLabel(period)} 时段筛选`}>
+                          {periodLabel(period)}
+                          <LineIcon name="x" size={12} />
+                        </button>
+                      )}
+                    </div>
                     <div className="df-pill-row" role="group" aria-label="按活动类别筛选">
                       <FilterPill
                         label="全部"
@@ -609,10 +605,11 @@ export function TimelinePage({
                 {visible.length === 0 ? (
                   <EmptyStateForTimeline
                     isToday={isToday(date)}
-                    isFiltered={!!filter || !!query}
+                    isFiltered={!!filter || !!query || period !== null}
                     recordingControl={recordingControl}
                     onClearFilter={() => {
                       setFilter(null);
+                      setPeriodFilter(null);
                       setQuery("");
                     }}
                   />

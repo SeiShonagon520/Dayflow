@@ -1,6 +1,6 @@
 [package]
 name = "dayflow"
-version = "1.8.0"
+version = "1.9.0"
 description = "AI 驱动的智能时间追踪与生产力分析工具"
 authors = ["Dayflow"]
 edition = "2021"
